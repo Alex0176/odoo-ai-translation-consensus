@@ -3,7 +3,7 @@
 from . import usage
 from .base import BaseProvider, ChatProvider, MTProvider
 from .chat import Anthropic, Cohere, Gemini, LocalCommand, NoKeyOpenAI, OpenAICompatible
-from .http import ProviderError
+from .http import ProviderError, ProviderInterrupted
 from .mt import AzureTranslator, DeepL, GoogleTranslate, Lingva, LibreTranslate, MyMemory
 
 # kind -> class. Tests (and third-party modules) may register more kinds here.

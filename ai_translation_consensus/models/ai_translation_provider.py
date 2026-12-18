@@ -8,7 +8,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from .. import providers
-from ..providers.http import ProviderError, ProviderUnavailable
+from ..providers.http import ProviderError, ProviderInterrupted, ProviderUnavailable
 from .ai_translation_purpose import INVOICE_PURPOSES, PURPOSE_TRANSLATE
 
 PAUSE_BASE_SECONDS = 300          # first pause after an outage; doubles with every failed probe
@@ -342,6 +342,8 @@ class AiTranslationProvider(models.Model):
         errors, outages = {}, {}
         try:
             return impl.read_document(system, user, files)
+        except ProviderInterrupted:
+            raise                    # the service was stopped: no pause, no error counted
         except ProviderUnavailable as exc:
             errors[rec.name] = str(exc)
             outages[rec.name] = exc.wait

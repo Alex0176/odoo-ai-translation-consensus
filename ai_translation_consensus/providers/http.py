@@ -22,6 +22,14 @@ class ProviderUnavailable(ProviderError):
         self.wait = wait
 
 
+class ProviderInterrupted(ProviderUnavailable):
+    """The tool was ended from outside while it worked (SIGTERM: the service was stopped or restarted).
+
+    This is nobody's fault: the provider is NOT paused, no error is counted, the caller reads again later."""
+
+    interrupted = True
+
+
 TEMPORARY_STATUS = (402, 429, 500, 502, 503, 504, 529)
 _sleep = time.sleep   # replaced in tests
 _clock = time.monotonic

@@ -158,6 +158,14 @@ class TestModels(TransactionCase):
         self.assertTrue(broken.is_paused)
         self.assertEqual(len(watch._pick_providers()[0]), 2)
 
+    def test_an_interrupted_reading_does_not_pause_the_provider(self):
+        prov = self._provider("Interrupted reader")
+        with patch.object(type(prov), "_documents_blocker", return_value=False), \
+                patch.object(ScriptedChat, "read_document", side_effect=providers.ProviderInterrupted("interrupted")):
+            with self.assertRaises(providers.ProviderInterrupted):
+                prov._read_document("system", "user", [], "invoice_manual")
+        self.assertEqual((prov.paused_until, prov.pause_level, prov.error_streak), (False, 0, 0))
+
     def test_the_pause_grows_and_a_working_answer_ends_it(self):
         prov, watch = self._outage_setup(outage=True)
         for level, seconds in enumerate((300, 600, 1200), start=1):

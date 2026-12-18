@@ -453,3 +453,24 @@ class TestCommandSlots(BaseCase):
                         raise ValueError("boom")
             with chat.command_slot(slots=1, directory=directory):
                 pass
+
+
+@tagged("-at_install", "post_install")
+class TestInterruptedCommand(BaseCase):
+
+    def test_sigterm_from_outside_is_an_interruption_not_an_outage(self):
+        from ..providers import chat
+        exc = chat._cli_failure(-15, "", "WARNING: could not find bubblewrap on PATH")
+        self.assertIsInstance(exc, providers.ProviderInterrupted)
+        self.assertTrue(exc.interrupted)
+        self.assertNotIn("bubblewrap", str(exc))
+        self.assertTrue(isinstance(exc, ProviderUnavailable))     # callers that do not know it treat it as before
+
+    def test_other_signals_stay_outages_and_a_sandbox_warning_does_not_hide_the_reason(self):
+        from ..providers import chat
+        killed = chat._cli_failure(-9, "", "")
+        self.assertIsInstance(killed, ProviderUnavailable)
+        self.assertNotIsInstance(killed, providers.ProviderInterrupted)
+        failure = chat._cli_failure(1, "", "WARNING: could not find bubblewrap on PATH. Something went wrong.")
+        self.assertNotIn("bubblewrap", str(failure))
+        self.assertIn("Something went wrong", str(failure))

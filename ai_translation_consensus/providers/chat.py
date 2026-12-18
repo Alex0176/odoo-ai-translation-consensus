@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 
 from . import documents
 from .base import ChatProvider
-from .http import ProviderError, ProviderUnavailable, call
+from .http import ProviderError, ProviderInterrupted, ProviderUnavailable, call
 
 # How many command line tools may run at the same time ON THIS HOST, over all Odoo processes.
 # The engine asks many providers in parallel threads, in every worker and in the cron process; a
@@ -288,8 +288,13 @@ LIFT_MEMORY_LIMIT = 'ulimit -S -v "$(ulimit -H -v)" 2>/dev/null; exec "$@"'
 
 def _cli_failure(returncode, stdout, stderr):
     """The error for a CLI that exited non-zero. Banners come first, the reason comes last."""
+    if returncode == -signal.SIGTERM:
+        # our own timeout ends a command through TimeoutExpired; a SIGTERM that arrives here came from outside
+        return ProviderInterrupted("interrupted: the service was stopped or restarted while the tool was working")
     text = " | ".join(part.strip()[-300:] for part in (stderr, stdout) if part and part.strip())
     text = re.sub(r"\s+", " ", text)
+    # a sandbox warning of the tool is no reason and would hide the real one
+    text = " ".join(part for part in re.split(r"(?<=[.!?])\s+", text) if "bubblewrap" not in part.lower()).strip()
     message = "exit code %s: %s" % (returncode, text)
     # A signal (negative code) or silence says nothing about the text; so do limits and outages.
     if returncode < 0 or not text or _CLI_OUTAGE.search(text):
